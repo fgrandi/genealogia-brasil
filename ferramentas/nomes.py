@@ -34,10 +34,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from buscar_texto import ler_texto, paginas  # noqa: E402
+import casa as nomes_casa  # noqa: E402
 from grafias import curingas, expressao, variantes  # noqa: E402
 import tabela_csv  # noqa: E402
 
-LISTA = Path(__file__).resolve().parent.parent / "minha-familia" / "nomes.csv"
+LISTA = nomes_casa.caminho("nomes.csv")
 COLUNAS = ["nome", "outras_formas", "sexo", "nasceu", "morreu", "lugares", "pais", "conjuge", "ramo", "quem_e", "tipo", "onde"]
 TIPOS = ("família", "ligado", "não é")
 HOJE = datetime.date.today().year
@@ -958,7 +959,7 @@ def cmd_texto(args):
             print("  Ninguém da lista.")
     if not vistos:
         print("Ninguém da lista nesses arquivos.")
-    print("\nIsto é pista. Abra a imagem antes de usar, e anote quem apareceu em ACHADOS-DE-PASSAGEM.md.")
+    print(f"\nIsto é pista. Abra a imagem antes de usar, e anote quem apareceu em {nomes_casa.nome('ACHADOS-DE-PASSAGEM.md', nomes_casa.de(args.lista))}.")
 
 
 def cmd_quem(args):

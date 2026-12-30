@@ -26,9 +26,12 @@ import unicodedata
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casa as nomes_casa  # noqa: E402
+
 AQUI = Path(__file__).resolve().parent
 TABELA = AQUI / "lugares"
-GUARDA = AQUI.parent / "minha-familia" / "lugares"
+GUARDA = nomes_casa.caminho("lugares")
 API = "https://servicodados.ibge.gov.br/api/v1/biblioteca?aspas=3&codmun="
 SITE = "https://cidades.ibge.gov.br/brasil/{uf}/{nome}/historico"
 PDF = ("https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/evolucao_da_divisao_territorial_do_brasil/"

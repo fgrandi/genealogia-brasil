@@ -30,13 +30,14 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import buscas  # noqa: E402
 import faltam  # noqa: E402
 import gedcom  # noqa: E402
 import monta  # noqa: E402
 import nomes  # noqa: E402
 
-DADOS = AQUI.parent / "minha-familia" / "arvore" / "dados"
+DADOS = nomes_casa.caminho("arvore", "dados")
 HOJE = datetime.date.today().year
 DEVOCAO = set(map(buscas.som, "jesus santos espirito santo sacramento nascimento conceicao rosario".split()))  # não é sobrenome de família: quase toda casa tem
 

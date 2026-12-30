@@ -37,10 +37,11 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casa as nomes_casa  # noqa: E402
 import tabela_csv  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
-CASA = RAIZ / "minha-familia"
+CASA = nomes_casa.CASA
 PADRAO = Path.home() / "Copias-da-familia"
 LUGARES = "copias.csv"  # em minha-familia/. É deste computador, e não entra na cópia
 DENTRO = "minha-familia/"  # a pasta, dentro do .zip
@@ -112,6 +113,7 @@ def guardados(pasta):
 def retrato(casa, antes):
     """({nome: {caminho, tamanho, hora, marca}}, [o que não deu para ler]) da pasta de hoje. Arquivo grande com o tamanho e a hora de `antes` não é lido de novo."""
     hoje, fora, vistas = {}, [], set()
+    voltou, da_maquina = nomes_casa.nome(VOLTOU, casa), nomes_casa.nome(LUGARES, casa)
     # pasta que não abre é dita, e não esquecida. Atalho para outro disco é seguido, uma vez só
     for pasta, pastas, nomes in os.walk(casa, followlinks=True, onerror=lambda erro: fora.append(Path(erro.filename).relative_to(casa).as_posix() + "/")):
         real = os.path.realpath(pasta)
@@ -119,11 +121,11 @@ def retrato(casa, antes):
             pastas[:] = []
             continue
         vistas.add(real)
-        pastas[:] = sorted(p for p in pastas if p != "__pycache__" and (Path(pasta), p) != (Path(casa), VOLTOU))
+        pastas[:] = sorted(p for p in pastas if p != "__pycache__" and (Path(pasta), p) != (Path(casa), voltou))
         for n in sorted(nomes):
             p = Path(pasta) / n
             nome = p.relative_to(casa).as_posix()
-            if n in LIXO or n.endswith((".lock", ".novo", ".parte")) or nome == LUGARES:
+            if n in LIXO or n.endswith((".lock", ".novo", ".parte")) or nome == da_maquina:
                 continue
             try:
                 s, velho = p.stat(), antes.get(nome, {})
@@ -141,13 +143,14 @@ def retrato(casa, antes):
 
 
 def lugares(casa):
-    return tabela_csv.ler(casa / LUGARES, ["pasta", "ultima"], ("pasta",), "pasta")
+    return tabela_csv.ler(nomes_casa.caminho(LUGARES, casa=casa), ["pasta", "ultima"], ("pasta",), "pasta")
 
 
 def anota(casa, destino, dia):
-    with tabela_csv.trava(casa / LUGARES):
+    arquivo = nomes_casa.caminho(LUGARES, casa=casa)
+    with tabela_csv.trava(arquivo):
         outros = [x for x in lugares(casa) if x["pasta"] != str(destino)]
-        tabela_csv.gravar(casa / LUGARES, sorted(outros + [{"pasta": str(destino), "ultima": f"{dia:%d/%m/%Y %H:%M}"}], key=lambda x: x["pasta"]), ["pasta", "ultima"])
+        tabela_csv.gravar(arquivo, sorted(outros + [{"pasta": str(destino), "ultima": f"{dia:%d/%m/%Y %H:%M}"}], key=lambda x: x["pasta"]), ["pasta", "ultima"])
 
 
 def novo_lugar(casa, pedido):
@@ -237,7 +240,7 @@ def guarda_em(casa, destino, inteira=False):
     if not antes:
         print("A cópia não tem senha: quem abrir o arquivo lê tudo, também o que é de gente viva.")
         if any(x in str(destino).lower() for x in NUVEM):
-            print(f"Esta pasta parece subir para a nuvem, e a cópia vai junto. Não quer? Apague a cópia e a linha dela em minha-familia/{LUGARES}, e escolha outra pasta.")
+            print(f"Esta pasta parece subir para a nuvem, e a cópia vai junto. Não quer? Apague a cópia e a linha dela em minha-familia/{nomes_casa.nome(LUGARES, casa)}, e escolha outra pasta.")
         elif os.stat(casa).st_dev == os.stat(destino).st_dev:
             print("Ela está no mesmo disco da pasta: salva de arquivo apagado sem querer, mas não de disco quebrado. Faça outra em um pendrive, com --em.")
     return fora
@@ -370,11 +373,20 @@ def linhas(dados):
         return dados.decode("cp1252", errors="replace").splitlines()
 
 
+def pedaco(casa, pedido, nomes):
+    """Os arquivos da cópia com este pedaço no nome. Não há nenhum? Tenta o nome que o arquivo tem nesta família."""
+    achados = [n for n in nomes if liso(pedido) in liso(n)]
+    outro = nomes_casa.nome(pedido, casa)
+    if not achados and outro != pedido:
+        return outro, [n for n in nomes if liso(outro) in liso(n)]
+    return pedido, achados
+
+
 def ver_texto(casa, o):
     qual = escolhe(casa, o.copia)
     tudo, dia = abre_indice(qual)
-    nomes = [n for n in tudo if liso(o.arquivo) in liso(n)]
-    nomes = [n for n in nomes if liso(o.arquivo) in (liso(n), liso(n.rpartition("/")[2]))] or nomes
+    pedido, nomes = pedaco(casa, o.arquivo, tudo)
+    nomes = [n for n in nomes if liso(pedido) in (liso(n), liso(n.rpartition("/")[2]))] or nomes
     if len(nomes) != 1:
         sys.exit(f"Na cópia de {dia} não há arquivo com \"{o.arquivo}\" no nome." if not nomes else "Qual deles?\n  " + "\n  ".join(nomes[:20]))
     nome = nomes[0]
@@ -443,11 +455,11 @@ def cmd_voltar(o):
     casa = Path(o.casa).resolve()
     qual = escolhe(casa, o.copia)
     tudo, dia = abre_indice(qual)
-    pedidos = {n: x for n, x in tudo.items() if liso(o.so or "") in liso(n)}
+    pedidos = {n: tudo[n] for n in pedaco(casa, o.so or "", tudo)[1]}
     if not pedidos:
         sys.exit(f"Na cópia de {dia} não há arquivo com \"{o.so}\" no nome.")
     perdeu = not casa.is_dir() or not any(casa.iterdir())
-    para = casa if perdeu else casa / VOLTOU / f"{dia_da(qual):%Y-%m-%d_%Hh%M}"
+    para = casa if perdeu else nomes_casa.caminho(VOLTOU, casa=casa) / f"{dia_da(qual):%Y-%m-%d_%Hh%M}"
     veio, estava, falta = traz(qual, pedidos, para)
     if veio and perdeu:
         anota(casa, qual.parent, dia_da(qual))  # a lista de lugares não vai na cópia
@@ -456,7 +468,7 @@ def cmd_voltar(o):
         for n in veio[:10] if o.so else []:
             print(f"  {n}")
         if not perdeu:
-            print(f"O que está na pasta hoje continua como estava. Compare e traga o que precisa. Depois a pasta {VOLTOU}/ pode sair: tudo segue na cópia.")
+            print(f"O que está na pasta hoje continua como estava. Compare e traga o que precisa. Depois a pasta {nomes_casa.nome(VOLTOU, casa)}/ pode sair: tudo segue na cópia.")
     if estava:
         print(f"{tantos(len(estava))} já estava{'m' * (len(estava) != 1)} em {para}, e não mexi.")
     if falta:

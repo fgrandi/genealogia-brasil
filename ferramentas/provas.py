@@ -23,6 +23,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import arquivos  # noqa: E402
 import auditar  # noqa: E402
 import buscas  # noqa: E402
@@ -30,7 +31,7 @@ import faltam  # noqa: E402
 import monta  # noqa: E402
 import nomes  # noqa: E402
 
-CASA = AQUI.parent / "minha-familia"
+CASA = nomes_casa.CASA
 CASAL = "noiv|nubent|contraent|espos|conjug|marid"
 # O que a pessoa é no papel, pelo começo do que está em "papeis". Vale a primeira que bater: "filha batizada" é a dona do papel
 CLASSES = (
@@ -385,7 +386,7 @@ def caminho(prov, posicoes):
 
 def main(argv=None, hoje=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dados", type=Path, default=CASA / "arvore" / "dados", help="pasta com pessoas.json")
+    ap.add_argument("--dados", type=Path, default=nomes_casa.caminho("arvore", "dados", casa=CASA), help="pasta com pessoas.json")
     ap.add_argument("--quantos", type=int, default=8, help="quantos mostrar em cada lista (8)")
     modo = ap.add_mutually_exclusive_group()
     modo.add_argument("--pessoa", help="os papéis dos passos de uma pessoa")
@@ -394,7 +395,7 @@ def main(argv=None, hoje=None):
     o = ap.parse_args(argv)
     if not (o.dados / "pessoas.json").is_file():
         sys.exit(f"Não achei {o.dados / 'pessoas.json'}. Este script lê a árvore: veja ferramentas/arvore/README.md")
-    da_casa = o.dados.resolve() == (CASA / "arvore" / "dados").resolve()
+    da_casa = o.dados.resolve() == nomes_casa.caminho("arvore", "dados", casa=CASA).resolve()
     prov = Provas(o.dados, hoje or datetime.date.today().year, *((arquivos.ler(CASA), buscas.ler(buscas.DIARIO)) if da_casa else ()))
     a, nome, partes, quantos = prov.a, o.pessoa or o.ate, [], max(o.quantos, 1)
     if not nome:

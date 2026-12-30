@@ -35,10 +35,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casa as nomes_casa  # noqa: E402
 from nomes import GRUPO, PARTICULAS, limpo  # noqa: E402
 from tabela_csv import detectar, em_texto, trava  # noqa: E402
 
-DIARIO = Path(__file__).resolve().parent.parent / "minha-familia" / "buscas.csv"
+DIARIO = nomes_casa.caminho("buscas.csv")
 COLUNAS = ["dia", "onde", "lugar", "anos", "procurei", "como", "li", "falta", "teste", "resultado", "link", "quem"]
 COMO = ("imagem", "transcrição", "busca", "índice", "livro")
 ZERO = re.compile(r"(nada|zero|0+(?!\d)|nao (ha|achei|achou|achado|encontr|aparece|consta|tem)|nenhum|ninguem|sem resultado)")

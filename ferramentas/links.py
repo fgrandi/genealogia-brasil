@@ -24,6 +24,7 @@ from urllib.parse import quote
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import arquivos  # noqa: E402
 import buscas  # noqa: E402
 import faltam  # noqa: E402
@@ -32,7 +33,7 @@ import grafias  # noqa: E402
 import monta  # noqa: E402
 import nomes  # noqa: E402
 
-CASA = AQUI.parent / "minha-familia"
+CASA = nomes_casa.CASA
 # Os campos do FamilySearch estão em metodos/03-familysearch-buscar.md e em
 # https://developers.familysearch.org/main/docs/query-terms (lido em 30/12/2026). O site avisa que endereço de busca pode mudar:
 # https://developers.familysearch.org/main/docs/linking-to-familysearch-pages. Mudou? O conserto é só aqui
@@ -402,7 +403,7 @@ def sem_arvore(o, hoje):
 def main(argv=None, hoje=None):
     hoje = hoje or datetime.date.today().year
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dados", type=Path, default=CASA / "arvore" / "dados", help="pasta com pessoas.json")
+    ap.add_argument("--dados", type=Path, default=nomes_casa.caminho("arvore", "dados", casa=CASA), help="pasta com pessoas.json")
     ap.add_argument("--pessoa", help="só o que falta de uma pessoa da árvore")
     ap.add_argument("--quantos", type=int, help="quantos papéis mostrar (5, ou 40 na página)")
     ap.add_argument("--pagina", action="store_true", help="grava uma página com um botão para cada busca")
@@ -414,7 +415,7 @@ def main(argv=None, hoje=None):
         s.add_argument("--" + x, default="", help=ajuda)
     s.add_argument("--mulher", action="store_true", help="procura também com o sobrenome do marido")
     o = ap.parse_args(argv)
-    da_casa = o.dados.resolve() == (CASA / "arvore" / "dados").resolve()
+    da_casa = o.dados.resolve() == nomes_casa.caminho("arvore", "dados", casa=CASA).resolve()
     titulo, fichas, papeis, total = sem_arvore(o, hoje) if o.nome else com_arvore(o, hoje, da_casa)
     quantos, blocos, sem = max(o.quantos or (999 if o.pessoa or o.nome else 40 if o.pagina else 5), 1), [], 0
     for nome, situacao, c in papeis:
@@ -429,7 +430,7 @@ def main(argv=None, hoje=None):
         return
     if not o.saida and not da_casa:
         sys.exit("Estes dados não são de minha-familia/: diga onde gravar a página, com --saida.")
-    saida = o.saida or CASA / "links.html"
+    saida = o.saida or nomes_casa.caminho("links.html", casa=CASA)
     saida.write_text(pagina(titulo, blocos, fichas, total), "utf-8")
     print(f"Página pronta: {saida}. Abra no navegador. Ela é da família: não publique.")
 

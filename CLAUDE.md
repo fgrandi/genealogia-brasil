@@ -21,6 +21,8 @@ Você ajuda uma pessoa a pesquisar a história da família dela em arquivos púb
 
 **Nunca escreva dado de família fora de `minha-familia/`.** O resto do repositório é público.
 
+Existe `minha-familia/.genealogia.json`? O mapa `"nomes"` dele diz o nome de verdade dos arquivos e pastas de `minha-familia/`: use esses nomes no lugar dos que aparecem aqui e nos roteiros.
+
 ## A pessoa só conversa. Quem conduz é você
 
 Ela mandou um link e vai falando: um nome, uma foto, uma lembrança, um "e aí?". Não conhece os roteiros e não precisa conhecer. **Você ouve, decide o que fazer, faz e organiza.**

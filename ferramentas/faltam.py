@@ -24,13 +24,14 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import arquivos  # noqa: E402
 import auditar  # noqa: E402
 import buscas  # noqa: E402
 import monta  # noqa: E402
 import nomes  # noqa: E402
 
-CASA = AQUI.parent / "minha-familia"
+CASA = nomes_casa.CASA
 FONTES = AQUI.parent / "fontes"
 HOJE = datetime.date.today().year
 CIVIL = 1889  # começo do registro civil no país todo: metodos/07-certidoes.md
@@ -416,20 +417,20 @@ def resumo(r):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--dados", type=Path, default=CASA / "arvore" / "dados", help="pasta com pessoas.json")
+    ap.add_argument("--dados", type=Path, default=nomes_casa.caminho("arvore", "dados", casa=CASA), help="pasta com pessoas.json")
     ap.add_argument("--pessoa", help="só os papéis de uma pessoa")
     ap.add_argument("--todos", action="store_true", help="uma linha por pessoa")
     ap.add_argument("--quantos", type=int, default=10, help="quantos papéis mostrar (10)")
     ap.add_argument("--json", action="store_true", help="imprime tudo em JSON")
     o = ap.parse_args(argv)
-    da_casa = o.dados.resolve() == (CASA / "arvore" / "dados").resolve()
+    da_casa = o.dados.resolve() == nomes_casa.caminho("arvore", "dados", casa=CASA).resolve()
     indice, diario = (arquivos.ler(CASA), buscas.ler(buscas.DIARIO)) if da_casa else ([], [])
     if (o.dados / "pessoas.json").is_file():
         r = da_arvore(o.dados, indice, diario)
     elif da_casa and nomes.ler():
         r = da_lista(nomes.ler(), indice, diario)
     else:
-        sys.exit(f"Não achei {o.dados / 'pessoas.json'} nem minha-familia/nomes.csv. Comece pela lista de nomes: python3 ferramentas/nomes.py anotar \"NOME\"")
+        sys.exit(f"Não achei {o.dados / 'pessoas.json'} nem minha-familia/{nomes_casa.nome('nomes.csv', CASA)}. Comece pela lista de nomes: python3 ferramentas/nomes.py anotar \"NOME\"")
     if o.pessoa:
         quem = [p for p in r["pessoas"] if tem_nome([p["nome"]], o.pessoa) or tem_nome([o.pessoa], p["nome"])]
         if not quem:

@@ -27,6 +27,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import arquivos  # noqa: E402
 import faltam  # noqa: E402
 import gedcom  # noqa: E402
@@ -34,7 +35,7 @@ import monta  # noqa: E402
 import nomes  # noqa: E402
 import tabela_csv  # noqa: E402
 
-CASA = AQUI.parent / "minha-familia"
+CASA = nomes_casa.CASA
 MODELO = AQUI.parent / "modelos" / "LANCAMENTOS.md"
 FICHA = "https://www.familysearch.org/pt/tree/person/details/"
 CODIGO = re.compile(r"[A-Z0-9]{4}-[A-Z0-9]{2,4}")
@@ -515,7 +516,7 @@ def cmd_ficha(o):
 def cmd_pagina(o):
     if not o.saida and CASA.resolve() not in o.dados.resolve().parents:
         sys.exit("Estes dados não são de minha-familia/: diga onde gravar a página, com --saida.")
-    saida = o.saida or CASA / "lancar.html"
+    saida = o.saida or nomes_casa.caminho("lancar.html", casa=CASA)
     saida.write_text(pagina(abre(o)), "utf-8")
     print(f"Página pronta: {saida}. Abra no navegador. Ela é da família: não publique.")
 
@@ -566,8 +567,8 @@ def main(argv=None):
     if not argv or argv[0].startswith("--") and argv[0] != "--help":
         argv.insert(0, "fila")
     comum = argparse.ArgumentParser(add_help=False)
-    comum.add_argument("--dados", type=Path, default=CASA / "arvore" / "dados", help="pasta com pessoas.json")
-    comum.add_argument("--diario", type=Path, default=CASA / "LANCAMENTOS.md", help="o diário de lançamentos")
+    comum.add_argument("--dados", type=Path, default=nomes_casa.caminho("arvore", "dados", casa=CASA), help="pasta com pessoas.json")
+    comum.add_argument("--diario", type=Path, default=nomes_casa.caminho("LANCAMENTOS.md", casa=CASA), help="o diário de lançamentos")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(required=True, metavar="o que fazer")
     p = sub.add_parser("fila", parents=[comum], help="quem tem novidade para levar")

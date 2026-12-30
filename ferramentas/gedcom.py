@@ -26,6 +26,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import monta  # noqa: E402
 import nomes  # noqa: E402
 import tabela_csv  # noqa: E402
@@ -873,7 +874,7 @@ def exportar(pasta_dados, saida_ged, sem_vivos=False, hoje=None):
     hoje = hoje or datetime.date.today().year
     pasta = Path(pasta_dados)
     # Reusa exatamente a sanitização de vivos e 'fora' de monta.py
-    pagina, avisos, _ = monta.monta(pasta, pasta.parent / "fotos", sem_vivos=sem_vivos, hoje=hoje)
+    pagina, avisos, _ = monta.monta(pasta, pasta.parent / nomes_casa.nome("fotos", nomes_casa.de(pasta)), sem_vivos=sem_vivos, hoje=hoje)
     m = re.search(r'<script type="application/json" id="dados">(.*?)</script>', pagina, re.S)
     pacote = json.loads(m.group(1))
     pessoas = {p["pos"]: p for p in pacote["pessoas"]}
@@ -1174,7 +1175,7 @@ def main(argv=None):
             sys.exit(f"Não deu: {e}")
         print(f"Lido {args.arquivo}: {r['total_gedcom']} pessoas ({r['vivos']} tratadas como vivas).")
         if args.para_nomes:
-            print(f"  nomes.csv: entraram {r['nomes_novos']}, completei {r.get('nomes_completados', 0)}.")
+            print(f"  {Path(args.para_nomes).name}: entraram {r['nomes_novos']}, completei {r.get('nomes_completados', 0)}.")
         if args.para_arvore:
             if r["backup"]:
                 print(f"  cópia antiga guardada em: {r['backup']}")

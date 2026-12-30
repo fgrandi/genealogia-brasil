@@ -24,12 +24,13 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 sys.path.insert(0, str(AQUI / "arvore"))
+import casa as nomes_casa  # noqa: E402
 import buscas  # noqa: E402
 import gedcom  # noqa: E402
 import monta  # noqa: E402
 import nomes  # noqa: E402
 
-DADOS = AQUI.parent / "minha-familia" / "arvore" / "dados"
+DADOS = nomes_casa.caminho("arvore", "dados")
 HOJE = datetime.date.today().year
 # "de Jesus" e "dos Santos" não separam ninguém: quase toda família tem uma Maria de Jesus
 DEVOCAO = set(map(buscas.som, "jesus santos espirito santo sacramento nascimento".split()))

@@ -27,10 +27,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casa as nomes_casa  # noqa: E402
 from nomes import Leitor, limpo, palavras, partes  # noqa: E402
 import tabela_csv  # noqa: E402
 
-CASA = Path(__file__).resolve().parent.parent / "minha-familia"
+CASA = nomes_casa.CASA
 COLUNAS = ["arquivo", "ano", "tipo", "pessoas", "lugar", "lido", "resumo", "link", "nome_original", "guardado_em"]
 IMAGEM = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".tif", ".tiff", ".gif"}
 AUDIO = {".mp3", ".m4a", ".ogg", ".opus", ".wav", ".aac"}
@@ -52,16 +53,16 @@ def impressao(caminho):
 
 
 def ler(casa):
-    return tabela_csv.ler(casa / "arquivos.csv", COLUNAS, ("arquivo",), "arquivo")
+    return tabela_csv.ler(nomes_casa.caminho("arquivos.csv", casa=casa), COLUNAS, ("arquivo",), "arquivo")
 
 
 def gravar(casa, linhas):
-    tabela_csv.gravar(casa / "arquivos.csv", linhas, COLUNAS)
+    tabela_csv.gravar(nomes_casa.caminho("arquivos.csv", casa=casa), linhas, COLUNAS)
 
 
 def todos(casa, pastas):
     for pasta in pastas:
-        for p in sorted((casa / pasta).rglob("*")):
+        for p in sorted(nomes_casa.caminho(pasta, casa=casa).rglob("*")):
             if p.is_file() and not p.name.startswith("."):
                 yield p
 
@@ -76,6 +77,13 @@ def iguais(caminhos):
             for p in lista:
                 grupos.setdefault(impressao(p), []).append(p)
     return [g for g in grupos.values() if len(g) > 1]
+
+
+def pasta_pedida(pedido, casa):
+    """A pasta de --pasta, pelo nome de costume. Aceita também o nome que ela tem nesta família."""
+    if pedido in GUARDADAS:
+        return pedido
+    return next((p for p in GUARDADAS if nomes_casa.nome(p, casa) == pedido), None)
 
 
 def nome_ocupado(novo, origem):
@@ -106,8 +114,8 @@ def cmd_ver(args):
         ("REPETIDOS: o conteúdo é igual. Pergunte antes de apagar", ["  =  ".join(nome(p) for p in g) for g in iguais(arquivos + entrada + soltos)]),
         ("FORA DO ÍNDICE: use guardar, ou acrescente a linha", [nome(p) for p in papeis if nome(p) not in indice]),
         ("NO ÍNDICE, MAS O ARQUIVO SUMIU", [n for n in indice if not (casa / n).exists()]),
-        ("NOME FORA DO PADRÃO", [nome(p) for p in papeis if nome(p) in indice and not PADRAO.match(p.name) and p.parent.name != "livros"]),
-        ("SEM TEXTO AO LADO: a busca de nomes não enxerga", [nome(p) for p in papeis if p.suffix.lower() in IMAGEM | AUDIO | {".pdf"} and p.parent.name != "fotos" and not p.with_suffix(".txt").exists()]),
+        ("NOME FORA DO PADRÃO", [nome(p) for p in papeis if nome(p) in indice and not PADRAO.match(p.name) and p.parent.name != nomes_casa.nome("livros", casa)]),
+        ("SEM TEXTO AO LADO: a busca de nomes não enxerga", [nome(p) for p in papeis if p.suffix.lower() in IMAGEM | AUDIO | {".pdf"} and p.parent.name != nomes_casa.nome("fotos", casa) and not p.with_suffix(".txt").exists()]),
         ("SEM NINGUÉM ANOTADO", [n for n, x in indice.items() if not x["pessoas"] and x["tipo"] not in ("livro", "indice", "índice")]),
     ]
     print(f"{len(papeis)} papéis guardados, {len(indice)} no índice.")
@@ -130,12 +138,12 @@ def cmd_guardar(args):
         sys.exit("O ano tem quatro números. Não sabe ao certo? Use c1870. Não sabe? Use sem-ano.")
     fim = origem.suffix.lower()
     tipo = apelido(args.tipo)
-    pasta = args.pasta or PASTA_DO_TIPO.get(tipo) or ("audios" if fim in AUDIO else "evidencias")
+    pasta = pasta_pedida(args.pasta, casa) if args.pasta else PASTA_DO_TIPO.get(tipo) or ("audios" if fim in AUDIO else "evidencias")
     if pasta not in GUARDADAS:
-        sys.exit(f"A pasta precisa ser uma destas: {', '.join(GUARDADAS)}")
-    destino = casa / pasta
+        sys.exit(f"A pasta precisa ser uma destas: {', '.join(nomes_casa.nome(p, casa) for p in GUARDADAS)}")
+    destino = nomes_casa.caminho(pasta, casa=casa)
     destino.mkdir(parents=True, exist_ok=True)
-    with tabela_csv.trava(casa / "arquivos.csv"):
+    with tabela_csv.trava(nomes_casa.caminho("arquivos.csv", casa=casa)):
         linhas = ler(casa)
 
         marca = impressao(origem)
@@ -212,7 +220,7 @@ def main():
     s.add_argument("--lido", choices=["imagem", "transcrição", "índice", "livro", "não lido"])
     s.add_argument("--resumo", help="uma frase: o que o papel diz")
     s.add_argument("--link")
-    s.add_argument("--pasta", choices=GUARDADAS)
+    s.add_argument("--pasta", metavar="{" + ",".join(GUARDADAS) + "}")
     s.set_defaults(func=cmd_guardar)
 
     s = sub.add_parser("achar", parents=[comum], help="os papéis de uma pessoa")

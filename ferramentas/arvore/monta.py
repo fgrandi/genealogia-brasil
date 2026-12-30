@@ -13,6 +13,8 @@ De quem está vivo, só o nome, o sexo e o lugar na família entram na página. 
 import argparse, base64, datetime, html, json, pathlib, re, shutil, subprocess, sys, tempfile, unicodedata
 
 AQUI = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI.parent))
+import casa as nomes_casa  # noqa: E402
 TETO = 15 * 1024 * 1024  # tamanho máximo do arquivo, antes de encolher as fotos
 IDADE = 110              # sem notícia de morte, quem nasceu há menos anos que isso conta como vivo
 FILHO, ADULTO = 12, 14   # ninguém teve filho antes dessa idade, nem casou ou assinou papel antes da outra
@@ -1860,17 +1862,18 @@ def encolhe(arqs, imagens, sobra, prog):
 
 def main(argv=None):
     a = argparse.ArgumentParser(description='Junta os dados e as fotos da família em uma página só, que abre sem internet.')
-    a.add_argument('dados', nargs='?', default='dados', help='pasta com pessoas.json e os outros (padrão: ./dados)')
+    a.add_argument('dados', nargs='?', help='pasta com pessoas.json e os outros (padrão: ./dados)')
     a.add_argument('fotos', nargs='?', help='pasta das fotos (padrão: fotos, ao lado da pasta dos dados)')
     a.add_argument('saida', nargs='?', help='arquivo que será criado (padrão: arvore.html, ao lado da pasta dos dados)')
     a.add_argument('--sem-vivos', action='store_true', help='troca o nome de quem está vivo por "Pessoa viva" dentro do próprio arquivo')
     a.add_argument('--com-vivos', action='store_true', help='põe também as datas, os lugares e os documentos de quem está vivo. Só para guardar em casa: nunca em site aberto')
     o = a.parse_args(argv)
-    dados = pathlib.Path(o.dados).resolve()
-    fotos = pathlib.Path(o.fotos) if o.fotos else dados.parent / 'fotos'
+    dados = pathlib.Path(o.dados or nomes_casa.nome('dados', nomes_casa.de('.'))).resolve()
+    familia = nomes_casa.de(dados)  # os nomes das pastas e da página são os da família dona dos dados
+    fotos = pathlib.Path(o.fotos) if o.fotos else dados.parent / nomes_casa.nome('fotos', familia)
     if o.sem_vivos and o.com_vivos:
         raise SystemExit('--sem-vivos e --com-vivos pedem coisas contrárias: escolha uma.')
-    saida = pathlib.Path(o.saida) if o.saida else dados.parent / ('arvore-sem-vivos.html' if o.sem_vivos else 'arvore.html')
+    saida = pathlib.Path(o.saida) if o.saida else dados.parent / nomes_casa.nome('arvore-sem-vivos.html' if o.sem_vivos else 'arvore.html', familia)
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     pagina, avisos, n = monta(dados, fotos, o.sem_vivos, com_vivos=o.com_vivos)

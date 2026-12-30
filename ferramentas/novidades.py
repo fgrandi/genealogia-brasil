@@ -30,12 +30,13 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import casa as nomes_casa
 import grafias
 import nomes
 from confere import dados_pessoais
 
 RAIZ = Path(__file__).resolve().parent.parent
-FICHAS = RAIZ / "minha-familia" / "PARA-O-REPOSITORIO.md"
+FICHAS = nomes_casa.caminho("PARA-O-REPOSITORIO.md")
 ONDE = ("fontes", "metodos", ".claude/skills")
 PROJETO = "https://github.com/jotage0410/genealogia-brasil"
 CAMPOS = {
@@ -489,7 +490,7 @@ def main() -> None:
     lista = nomes.ler(args.lista) if args.lista.exists() else []
     if not lista:
         print(
-            "Aviso: sem minha-familia/nomes.csv, não consigo "
+            f"Aviso: sem minha-familia/{nomes_casa.nome('nomes.csv', args.lista.parent)}, não consigo "
             "procurar os nomes da sua família. Monte a lista antes "
             "(roteiro nomes)."
         )

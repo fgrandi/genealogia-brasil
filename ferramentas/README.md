@@ -29,6 +29,16 @@ Python 3.9 ou mais novo, sem instalar nada. No Windows, troque `python3` por `py
 | `confere.py` | Procura dado pessoal, link ou âncora quebrada e roteiro sem descrição antes de publicar aqui |
 | `verificar_links.py` | Confere se os links externos em `fontes/` e `metodos/` ainda abrem, separando erro real de bloqueio a robôs |
 
+## Outros nomes para os arquivos da família
+
+Quer os arquivos e pastas de `minha-familia/` com outros nomes? Grave `minha-familia/.genealogia.json`, com o nome de costume à esquerda e o seu à direita:
+
+```json
+{"nomes": {"nomes.csv": "names.csv", "evidencias": "evidence", "arvore": "tree"}}
+```
+
+Os scripts passam a ler e gravar pelos seus nomes. O que não estiver ali fica como sempre, e sem o arquivo nada muda. Vale só o nome, sem barra e sem `..`. O script não renomeia o que já existe: mude você o nome no disco. As colunas das planilhas e os modelos não mudam.
+
 ## Um livro em PDF, do começo ao fim
 
 ```bash
